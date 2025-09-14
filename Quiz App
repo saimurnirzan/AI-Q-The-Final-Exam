@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Q: The Final Exam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(at top left, #a5b4fc, #e0e7ff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+        }
+
+        .card {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease-in-out;
+            border: 1px solid #e2e8f0;
+        }
+
+        .option-button {
+            transition: transform 0.2s ease-in-out, background-color 0.2s ease-in-out, color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            cursor: pointer;
+            border: 2px solid #cbd5e1;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+
+        .option-button:hover:not([disabled]) {
+            transform: translateY(-2px);
+            background-color: #f1f5f9;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .option-button.correct {
+            background-color: #22c55e;
+            color: white;
+            border-color: #22c55e;
+            animation: pulse-green 0.5s ease-in-out;
+        }
+
+        .option-button.incorrect {
+            background-color: #ef4444;
+            color: white;
+            border-color: #ef4444;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .explanation {
+            background-color: #eff6ff;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .button-primary {
+            background: linear-gradient(to right, #6366f1, #3b82f6);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .button-primary:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Custom spinner for loading state */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #3b82f6;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse-green {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-200 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main container for the app's content -->
+    <div class="container mx-auto p-4 md:p-8 flex items-center justify-center">
+        <!-- Main card that holds all views -->
+        <div class="card w-full">
+
+            <!-- View 1: Homepage -->
+            <div id="homepage-view" class="view">
+                <h1 class="text-4xl font-bold text-center text-gray-800 mb-4">AI-Q: The Final Exam</h1>
+                <p class="text-center text-gray-600 mb-8">Test your knowledge on all things artificial intelligence.</p>
+                <div class="flex flex-col items-center space-y-4">
+                    <button id="start-btn" class="button-primary">Start Quiz</button>
+                    <button id="show-leaderboard-btn" class="text-blue-500 font-semibold hover:underline">View Leaderboard</button>
+                </div>
+            </div>
+
+            <!-- View 2: Grade Selection -->
+            <div id="grade-view" class="view hidden">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">Select Your Grade</h2>
+                <div id="grade-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Grade buttons will be dynamically generated here -->
+                </div>
+            </div>
+            
+            <!-- View 3: Topic Selection -->
+            <div id="topic-view" class="view hidden">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">Choose a Topic</h2>
+                <div id="topic-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Topic buttons will be dynamically generated here -->
+                </div>
+            </div>
+
+            <!-- View 4: Difficulty Selection (This view is now hidden) -->
+            <div id="difficulty-view" class="view hidden">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">Choose a Difficulty</h2>
+                <div id="difficulty-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Difficulty buttons will be dynamically generated here -->
+                </div>
+            </div>
+
+            <!-- View 5: Loading Screen -->
+            <div id="loading-view" class="view hidden">
+                <div class="flex flex-col items-center justify-center">
+                    <div class="spinner mb-4"></div>
+                    <p class="text-xl text-gray-700">Generating questions...</p>
+                    <p class="text-sm text-gray-500 mt-2">This may take a moment.</p>
+                </div>
+            </div>
+
+            <!-- View 6: Quiz Questions -->
+            <div id="quiz-view" class="view hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800" id="question-text"></h2>
+                    <button id="tts-question-btn" class="ml-2 w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center hover:bg-blue-600 focus:outline-none transition-transform duration-200 ease-in-out transform hover:scale-110">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15.5V8.5a1 1 0 011.66-.75l6.5 4.5a1 1 0 010 1.5l-6.5 4.5A1 1 0 0110 17.5z"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between text-gray-600 mb-6">
+                    <p><span id="current-question-number"></span> / 10</p>
+                    <div class="flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
+                        </svg>
+                        <p id="timer-display" class="font-mono text-lg font-bold">10</p>
+                    </div>
+                </div>
+                <div id="options-container" class="flex flex-col gap-4 mb-6">
+                    <!-- Option buttons will be dynamically generated here -->
+                </div>
+                <!-- Explanation and Next button container -->
+                <div id="explanation-container" class="hidden">
+                    <div id="explanation-box" class="explanation p-4 rounded-lg mb-4">
+                        <div class="flex items-center justify-between">
+                            <p class="font-bold text-blue-700">Explanation</p>
+                            <button id="tts-explanation-btn" class="ml-2 w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center hover:bg-blue-600 focus:outline-none transition-transform duration-200 ease-in-out transform hover:scale-110">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15.5V8.5a1 1 0 011.66-.75l6.5 4.5a1 1 0 010 1.5l-6.5 4.5A1 1 0 0110 17.5z"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <p id="explanation-text" class="text-gray-700 mt-1"></p>
+                    </div>
+                    <div class="flex justify-center">
+                        <button id="next-btn" class="button-primary w-full">Next</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View 7: Results -->
+            <div id="results-view" class="view hidden text-center">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Quiz Complete!</h2>
+                <p class="text-5xl font-extrabold text-blue-600 mb-2"><span id="score-display"></span>/200</p>
+                <p id="feedback-text" class="text-xl text-gray-700 mb-8"></p>
+                <div id="feedback-spinner" class="flex justify-center hidden">
+                    <div class="spinner"></div>
+                </div>
+                <div id="nickname-prompt" class="hidden">
+                    <p class="text-gray-600 mb-2">Enter your nickname to save your score to the leaderboard:</p>
+                    <input type="text" id="nickname-input" class="w-full max-w-xs px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4" placeholder="Your Nickname">
+                    <button id="save-score-btn" class="button-primary w-full max-w-xs">Save Score</button>
+                </div>
+                <div class="flex flex-col items-center space-y-4 mt-6">
+                    <button id="restart-btn" class="button-primary">Restart Quiz</button>
+                    <button id="view-leaderboard-results-btn" class="text-blue-500 font-semibold hover:underline">View Leaderboard</button>
+                </div>
+            </div>
+
+            <!-- View 8: Leaderboard selection flow (Grade) -->
+            <div id="leaderboard-grade-selection-view" class="view hidden">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">View Leaderboard: Select Grade</h2>
+                <div id="leaderboard-grade-container" class="grid grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- View 9: Leaderboard selection flow (Topic) -->
+            <div id="leaderboard-topic-selection-view" class="view hidden">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">View Leaderboard: Select Topic</h2>
+                <div id="leaderboard-topic-container" class="grid grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- View 10: Leaderboard selection flow (Difficulty) is now hidden -->
+            <div id="leaderboard-difficulty-selection-view" class="view hidden">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">View Leaderboard: Select Difficulty</h2>
+                <div id="leaderboard-difficulty-container" class="grid grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- View 11: Leaderboard -->
+            <div id="leaderboard-view" class="view hidden">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-6" id="leaderboard-title">Top Scores</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left table-auto">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                                <th class="py-3 px-6 text-left">Rank</th>
+                                <th class="py-3 px-6 text-left">Nickname</th>
+                                <th class="py-3 px-6 text-right">Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body" class="text-gray-600 text-sm font-light">
+                            <!-- Leaderboard rows will be dynamically generated here -->
+                        </tbody>
+                    </table>
+                    <div id="leaderboard-spinner" class="flex justify-center my-8 hidden">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+                <div class="flex justify-center mt-6">
+                    <button id="leaderboard-back-btn" class="button-primary">Back to Home</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, where, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables for Firebase
+        window.firebase = {};
+        window.firebase.app = null;
+        window.firebase.db = null;
+        window.firebase.auth = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                const db = getFirestore(app);
+                const auth = getAuth(app);
+                
+                window.firebase.app = app;
+                window.firebase.db = db;
+                window.firebase.auth = auth;
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                console.log("Firebase initialized and user signed in.");
+
+            } catch (error) {
+                console.error("Error initializing Firebase:", error);
+            }
+        });
+    </script>
+    
+    <script type="module">
+        import { collection, addDoc, query, where, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // DOM element references for all views
+        const homepageView = document.getElementById('homepage-view');
+        const gradeView = document.getElementById('grade-view');
+        const topicView = document.getElementById('topic-view');
+        const difficultyView = document.getElementById('difficulty-view');
+        const loadingView = document.getElementById('loading-view');
+        const quizView = document.getElementById('quiz-view');
+        const resultsView = document.getElementById('results-view');
+        const leaderboardGradeSelectionView = document.getElementById('leaderboard-grade-selection-view');
+        const leaderboardTopicSelectionView = document.getElementById('leaderboard-topic-selection-view');
+        const leaderboardDifficultySelectionView = document.getElementById('leaderboard-difficulty-selection-view');
+        const leaderboardView = document.getElementById('leaderboard-view');
+        
+        // Other key DOM elements
+        const gradeContainer = document.getElementById('grade-container');
+        const topicContainer = document.getElementById('topic-container');
+        const difficultyContainer = document.getElementById('difficulty-container');
+        const questionText = document.getElementById('question-text');
+        const ttsQuestionBtn = document.getElementById('tts-question-btn');
+        const ttsExplanationBtn = document.getElementById('tts-explanation-btn');
+        const currentQuestionNumber = document.getElementById('current-question-number');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationBox = document.getElementById('explanation-box');
+        const explanationText = document.getElementById('explanation-text');
+        const scoreDisplay = document.getElementById('score-display');
+        const feedbackText = document.getElementById('feedback-text');
+        const feedbackSpinner = document.getElementById('feedback-spinner');
+        const nicknamePrompt = document.getElementById('nickname-prompt');
+        const nicknameInput = document.getElementById('nickname-input');
+        const saveScoreBtn = document.getElementById('save-score-btn');
+        const leaderboardTitle = document.getElementById('leaderboard-title');
+        const leaderboardBody = document.getElementById('leaderboard-body');
+        const leaderboardSpinner = document.getElementById('leaderboard-spinner');
+        const showLeaderboardBtn = document.getElementById('show-leaderboard-btn');
+        const viewLeaderboardResultsBtn = document.getElementById('view-leaderboard-results-btn');
+        const leaderboardBackBtn = document.getElementById('leaderboard-back-btn');
+        const leaderboardGradeContainer = document.getElementById('leaderboard-grade-container');
+        const leaderboardTopicContainer = document.getElementById('leaderboard-topic-container');
+        const leaderboardDifficultyContainer = document.getElementById('leaderboard-difficulty-container');
+        const timerDisplay = document.getElementById('timer-display');
+
+        // State variables
+        const API_KEY = ""; // Automatically provided by the environment
+        const GENERATIVE_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=" + API_KEY;
+        const TTS_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=" + API_KEY;
+        const QUIZ_TOPICS = [
+            "Machine Learning",
+            "Natural Language Processing",
+            "Computer Vision",
+            "Robotics",
+            "AI Ethics",
+            "Generative AI"
+        ];
+        const QUIZ_GRADES = [5, 6, 7, 8, 9, 10, 11, 12];
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedTopic = "";
+        let selectedDifficulty = "";
+        let selectedGrade = null;
+        let isQuestionAnswered = false;
+        let audioContext;
+        let leaderboardSelections = {
+            grade: null,
+            topic: null,
+            difficulty: null
+        };
+        let timerInterval;
+        let timeLeft = 10;
+        let totalScore = 0;
+        let baseScore = 0;
+
+        // Function to show a specific view and hide others
+        function showView(viewToShow) {
+            const allViews = [homepageView, gradeView, topicView, difficultyView, loadingView, quizView, resultsView, leaderboardGradeSelectionView, leaderboardTopicSelectionView, leaderboardDifficultySelectionView, leaderboardView];
+            allViews.forEach(view => {
+                view.classList.add('hidden');
+            });
+            viewToShow.classList.remove('hidden');
+        }
+
+        // Helper functions for TTS
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcmData, sampleRate) {
+            const wavData = new ArrayBuffer(44 + pcmData.length * 2);
+            const view = new DataView(wavData);
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmData.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmData.length * 2, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcmData.length; i++, offset += 2) {
+                view.setInt16(offset, pcmData[i], true);
+            }
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        async function speakText(text) {
+            if (typeof audioContext === 'undefined') {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: text
+                    }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: {
+                                voiceName: "Puck"
+                            }
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+            
+            try {
+                const response = await fetch(TTS_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)[1], 10);
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+                } else {
+                    console.error('TTS API response did not contain valid audio data.');
+                }
+            } catch (error) {
+                console.error('Error with TTS API:', error);
+            }
+        }
+
+        // Event listener for the "Start Quiz" button
+        document.getElementById('start-btn').addEventListener('click', () => {
+            showView(gradeView);
+        });
+
+        // Event listener for "View Leaderboard" button on homepage
+        showLeaderboardBtn.addEventListener('click', () => {
+            showView(leaderboardGradeSelectionView);
+            generateLeaderboardSelectionButtons('grade');
+        });
+
+        // Event listener for "View Leaderboard" button on results screen
+        viewLeaderboardResultsBtn.addEventListener('click', () => {
+            showView(leaderboardGradeSelectionView);
+            generateLeaderboardSelectionButtons('grade');
+        });
+
+        // Event listener for "Back to Home" button on leaderboard screen
+        leaderboardBackBtn.addEventListener('click', () => {
+            showView(homepageView);
+        });
+
+        // Generate and display grade buttons
+        function generateGradeButtons() {
+            gradeContainer.innerHTML = '';
+            QUIZ_GRADES.forEach(grade => {
+                const button = document.createElement('button');
+                button.textContent = `${grade}th Grade`;
+                button.classList.add('button-primary', 'w-full', 'text-sm', 'md:text-base');
+                button.addEventListener('click', () => {
+                    selectedGrade = grade;
+                    showView(topicView);
+                });
+                gradeContainer.appendChild(button);
+            });
+        }
+
+        // Generate and display topic buttons
+        function generateTopicButtons() {
+            topicContainer.innerHTML = '';
+            QUIZ_TOPICS.forEach(topic => {
+                const button = document.createElement('button');
+                button.textContent = topic;
+                button.classList.add('button-primary', 'w-full', 'text-sm', 'md:text-base');
+                button.addEventListener('click', () => {
+                    selectedTopic = topic;
+                    // Automatically determine difficulty based on grade
+                    let difficulty = "";
+                    if (selectedGrade <= 7) {
+                        difficulty = "Easy";
+                    } else if (selectedGrade <= 10) {
+                        difficulty = "Medium";
+                    } else {
+                        difficulty = "Hard";
+                    }
+                    selectedDifficulty = difficulty;
+                    fetchQuizQuestions();
+                });
+                topicContainer.appendChild(button);
+            });
+        }
+
+        // Generate and display difficulty buttons
+        function generateDifficultyButtons() {
+            difficultyContainer.innerHTML = '';
+            // This function is no longer called in the main quiz flow
+        }
+
+        // Generate leaderboard selection buttons in a step-by-step flow
+        function generateLeaderboardSelectionButtons(step) {
+            const container = document.getElementById(`leaderboard-${step}-container`);
+            container.innerHTML = '';
+            let options = [];
+
+            switch (step) {
+                case 'grade':
+                    options = QUIZ_GRADES.map(g => `${g}th Grade`);
+                    break;
+                case 'topic':
+                    options = QUIZ_TOPICS;
+                    break;
+            }
+
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('button-primary', 'w-full', 'text-sm', 'md:text-base', 'my-1');
+                button.addEventListener('click', () => {
+                    if (step === 'grade') {
+                        leaderboardSelections.grade = parseInt(option);
+                        showView(leaderboardTopicSelectionView);
+                        generateLeaderboardSelectionButtons('topic');
+                    } else if (step === 'topic') {
+                        leaderboardSelections.topic = option;
+                        // Automatically determine difficulty based on grade selection for leaderboard
+                        let difficulty = "";
+                        if (leaderboardSelections.grade <= 7) {
+                            difficulty = "Easy";
+                        } else if (leaderboardSelections.grade <= 10) {
+                            difficulty = "Medium";
+                        } else {
+                            difficulty = "Hard";
+                        }
+                        leaderboardSelections.difficulty = difficulty;
+                        showView(leaderboardView);
+                        fetchLeaderboard(leaderboardSelections.grade, leaderboardSelections.topic, leaderboardSelections.difficulty);
+                    }
+                });
+                container.appendChild(button);
+            });
+        }
+
+        // Fetch quiz questions from the Gemini API
+        async function fetchQuizQuestions() {
+            showView(loadingView);
+
+            const prompt = `Generate a 10-question multiple-choice quiz about AI with a focus on the topic "${selectedTopic}" and a difficulty level of "${selectedDifficulty}". For a ${selectedGrade}th grade student. For each question, provide 4 options, the single correct answer, and a detailed explanation. The explanation should be a few sentences long. Provide the response as a JSON array of objects.
+            
+            Example JSON Structure:
+            [
+              {
+                "question": "What is the primary goal of reinforcement learning?",
+                "options": ["To find patterns in data", "To train models to make sequential decisions", "To categorize data into groups", "To predict a future value"],
+                "correctAnswer": "To train models to make sequential decisions",
+                "explanation": "Reinforcement learning is a type of machine learning where an agent learns to behave in an environment by performing actions and receiving rewards or punishments."
+              }
+            ]
+            `;
+
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: prompt
+                    }]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+
+            let retries = 3;
+            while (retries > 0) {
+                try {
+                    const response = await fetch(GENERATIVE_API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const jsonString = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    questions = JSON.parse(jsonString);
+
+                    // Reset quiz state
+                    currentQuestionIndex = 0;
+                    totalScore = 0;
+                    baseScore = 0;
+                    isQuestionAnswered = false;
+                    
+                    // Show the quiz view and load the first question
+                    showView(quizView);
+                    loadQuestion();
+                    return;
+                } catch (error) {
+                    console.error('Error fetching quiz questions:', error);
+                    retries--;
+                    if (retries === 0) {
+                        // Display an error message to the user
+                        loadingView.innerHTML = `
+                            <div class="flex flex-col items-center justify-center text-center">
+                                <p class="text-xl text-red-600 mb-4">Failed to load quiz questions.</p>
+                                <p class="text-gray-600">Please try again later or reload the page.</p>
+                                <button onclick="window.location.reload()" class="button-primary mt-6">Reload Page</button>
+                            </div>`;
+                        return;
+                    }
+                    // Implement exponential backoff
+                    await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, 3 - retries)));
+                }
+            }
+        }
+
+        // Load a question into the UI
+        function loadQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                clearInterval(timerInterval);
+                timeLeft = 10;
+                timerDisplay.textContent = timeLeft;
+
+                const currentQuestion = questions[currentQuestionIndex];
+                questionText.textContent = currentQuestion.question;
+                currentQuestionNumber.textContent = currentQuestionIndex + 1;
+                optionsContainer.innerHTML = '';
+                explanationContainer.classList.add('hidden');
+                isQuestionAnswered = false;
+
+                currentQuestion.options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.classList.add('option-button', 'w-full', 'px-4', 'py-3', 'text-left', 'rounded-lg', 'border-2', 'border-gray-300', 'hover:bg-blue-100');
+                    button.addEventListener('click', () => handleAnswerClick(option, button));
+                    optionsContainer.appendChild(button);
+                });
+
+                // Attach TTS event listener for the question
+                ttsQuestionBtn.onclick = () => speakText(currentQuestion.question);
+
+                // Start the timer
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    timerDisplay.textContent = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                    }
+                }, 1000);
+            } else {
+                showResults();
+            }
+        }
+
+        // Handle user's answer click
+        function handleAnswerClick(selectedOption, button) {
+            if (isQuestionAnswered) return;
+            isQuestionAnswered = true;
+            clearInterval(timerInterval);
+
+            const currentQuestion = questions[currentQuestionIndex];
+            const isCorrect = selectedOption === currentQuestion.correctAnswer;
+            
+            if (isCorrect) {
+                baseScore += 10;
+                let bonusPoints = 0;
+                if (timeLeft > 0) {
+                    bonusPoints = timeLeft;
+                }
+                totalScore += (10 + bonusPoints);
+                button.classList.add('correct');
+            } else {
+                button.classList.add('incorrect');
+                // Highlight the correct answer
+                const optionButtons = optionsContainer.querySelectorAll('.option-button');
+                optionButtons.forEach(btn => {
+                    if (btn.textContent === currentQuestion.correctAnswer) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            // Disable all option buttons
+            optionsContainer.querySelectorAll('.option-button').forEach(btn => {
+                btn.disabled = true;
+            });
+
+            // Show explanation and next button
+            explanationText.textContent = currentQuestion.explanation;
+            explanationContainer.classList.remove('hidden');
+
+            // Attach TTS event listener for the explanation
+            ttsExplanationBtn.onclick = () => speakText(currentQuestion.explanation);
+        }
+
+        // Event listener for the "Next" button
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            loadQuestion();
+        });
+
+        // Show the final results
+        async function showResults() {
+            showView(resultsView);
+            scoreDisplay.textContent = totalScore;
+
+            // Show a spinner while generating feedback
+            feedbackText.textContent = "";
+            feedbackSpinner.classList.remove('hidden');
+
+            const prompt = `Based on a quiz score of ${baseScore} out of 100, provide a friendly and encouraging feedback message for a user learning about AI. Act as a knowledgeable and supportive AI tutor. The feedback should be concise and offer a positive outlook on their learning journey.`;
+
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: prompt
+                    }]
+                }]
+            };
+            
+            let retries = 3;
+            while(retries > 0) {
+                try {
+                    const response = await fetch(GENERATIVE_API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const generatedFeedback = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    feedbackText.textContent = generatedFeedback;
+                    feedbackSpinner.classList.add('hidden');
+                    nicknamePrompt.classList.remove('hidden');
+                    return;
+                } catch (error) {
+                    console.error('Error generating feedback:', error);
+                    retries--;
+                    if (retries === 0) {
+                        feedbackText.textContent = "We were unable to generate personalized feedback. Please try again later.";
+                        feedbackSpinner.classList.add('hidden');
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, 3 - retries)));
+                }
+            }
+        }
+
+        // Save score to Firestore
+        saveScoreBtn.addEventListener('click', async () => {
+            const nickname = nicknameInput.value.trim();
+            if (nickname === "") {
+                nicknameInput.placeholder = "Please enter a nickname!";
+                return;
+            }
+
+            saveScoreBtn.disabled = true;
+            saveScoreBtn.textContent = "Saving...";
+
+            const db = window.firebase.db;
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+            try {
+                // NOTE: To make this work, you must set your Firestore Security Rules to allow public read/write access to the leaderboard collection.
+                // In your Firebase console, go to Firestore Database -> Rules and change the rules for the 'leaderboard' collection.
+                // A simple rule for this demo is: allow read, write: if true;
+                await addDoc(collection(db, `artifacts/${appId}/public/data/leaderboard`), {
+                    nickname: nickname,
+                    score: totalScore,
+                    grade: selectedGrade,
+                    topic: selectedTopic,
+                    difficulty: selectedDifficulty,
+                    timestamp: new Date()
+                });
+                console.log("Score saved successfully!");
+                // After saving, set the leaderboard selection and show the leaderboard view
+                leaderboardSelections = {
+                    grade: selectedGrade,
+                    topic: selectedTopic,
+                    difficulty: selectedDifficulty
+                };
+                showView(leaderboardView);
+                fetchLeaderboard(leaderboardSelections.grade, leaderboardSelections.topic, leaderboardSelections.difficulty);
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                saveScoreBtn.textContent = "Error!";
+                // Restore button state after a delay
+                setTimeout(() => {
+                    saveScoreBtn.disabled = false;
+                    saveScoreBtn.textContent = "Save Score";
+                }, 2000);
+            }
+        });
+
+        // Fetch and display leaderboard
+        async function fetchLeaderboard(grade, topic, difficulty) {
+            leaderboardBody.innerHTML = '';
+            leaderboardSpinner.classList.remove('hidden');
+
+            let difficultyLabel = "";
+            if (grade <= 7) {
+                difficultyLabel = "Easy";
+            } else if (grade <= 10) {
+                difficultyLabel = "Medium";
+            } else {
+                difficultyLabel = "Hard";
+            }
+
+            leaderboardTitle.textContent = `Top Scores for ${grade}th Grade - ${topic}`;
+
+            const db = window.firebase.db;
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const leaderboardCollection = collection(db, `artifacts/${appId}/public/data/leaderboard`);
+            
+            // Create a query to filter the leaderboard by grade, topic, and difficulty
+            const leaderboardQuery = query(
+                leaderboardCollection,
+                where("grade", "==", grade),
+                where("topic", "==", topic),
+                where("difficulty", "==", difficultyLabel),
+                limit(100)
+            );
+
+            // Fetch all documents and sort them in JavaScript to avoid composite index requirements
+            const querySnapshot = await getDocs(leaderboardQuery);
+            const scores = [];
+            querySnapshot.forEach((doc) => {
+                scores.push(doc.data());
+            });
+
+            // Sort the scores by score (descending) and then by timestamp (ascending) in JavaScript
+            scores.sort((a, b) => {
+                if (a.score !== b.score) {
+                    return b.score - a.score;
+                }
+                return a.timestamp.toDate() - b.timestamp.toDate();
+            });
+
+            // Display top 10 scores
+            const topScores = scores.slice(0, 10);
+            leaderboardBody.innerHTML = '';
+            if (topScores.length === 0) {
+                leaderboardBody.innerHTML = '<tr class="text-center"><td colspan="3" class="py-4 text-gray-500">No scores yet! Be the first to play.</td></tr>';
+            } else {
+                topScores.forEach((s, index) => {
+                    const row = document.createElement('tr');
+                    row.classList.add('border-b', 'border-gray-200', 'hover:bg-gray-100');
+                    row.innerHTML = `
+                        <td class="py-3 px-6 text-left whitespace-nowrap">${index + 1}</td>
+                        <td class="py-3 px-6 text-left">${s.nickname}</td>
+                        <td class="py-3 px-6 text-right">${s.score}</td>
+                    `;
+                    leaderboardBody.appendChild(row);
+                });
+            }
+            leaderboardSpinner.classList.add('hidden');
+        }
+
+        // Event listener for the "Restart Quiz" button
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            showView(homepageView);
+            generateGradeButtons();
+            generateTopicButtons();
+            // generateDifficultyButtons() is no longer needed in this flow
+        });
+
+        // Initialize the app on page load
+        window.onload = () => {
+            showView(homepageView);
+            generateGradeButtons();
+            generateTopicButtons();
+            generateDifficultyButtons();
+        };
+    </script>
+</body>
+
+</html>
